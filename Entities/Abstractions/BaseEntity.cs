@@ -2,13 +2,13 @@
 
 namespace MultiTenant.Entities.Abstractions
 {
-    public abstract class BaseEntity<TId>
+    public abstract class BaseEntity<TId> : IAuditEntity
     {
 
         [Key]
         public virtual TId Id { get; set; } = default!;
-        public bool IsDeleted { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public bool IsDeleted { get; set; } = false;
+        public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }
 }

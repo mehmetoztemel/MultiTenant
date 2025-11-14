@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MultiTenant.DTOs;
-using MultiTenant.Services;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Controllers;
 
@@ -18,7 +17,7 @@ public class TenantMigrationController : ControllerBase
     }
 
     [HttpPost("migrate/{companyId}")]
-    public async Task<ActionResult<MigrationResult>> MigrateCompany(Guid companyId)
+    public async Task<IActionResult> MigrateCompany(Guid companyId)
     {
         var result = await _migrationService.MigrateCompanyAsync(companyId);
 
@@ -29,21 +28,21 @@ public class TenantMigrationController : ControllerBase
     }
 
     [HttpPost("migrate-all")]
-    public async Task<ActionResult<List<MigrationResult>>> MigrateAllCompanies()
+    public async Task<IActionResult> MigrateAllCompanies()
     {
         var results = await _migrationService.MigrateAllCompaniesAsync();
         return Ok(results);
     }
 
     [HttpGet("pending/{companyId}")]
-    public async Task<ActionResult<List<PendingMigration>>> GetPendingMigrations(Guid companyId)
+    public async Task<IActionResult> GetPendingMigrations(Guid companyId)
     {
         var migrations = await _migrationService.GetPendingMigrationsAsync(companyId);
         return Ok(migrations);
     }
 
     [HttpGet("check-connection/{companyId}")]
-    public async Task<ActionResult> CheckConnection(Guid companyId)
+    public async Task<IActionResult> CheckConnection(Guid companyId)
     {
         var isConnected = await _migrationService.CheckConnectionAsync(companyId);
         return Ok(new { isConnected });

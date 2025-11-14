@@ -1,4 +1,4 @@
-﻿namespace MultiTenant.DTOs
+﻿namespace MultiTenant.DTOs.Migrations
 {
     public class PendingMigration
     {

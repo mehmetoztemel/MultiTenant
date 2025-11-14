@@ -1,116 +1,42 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MultiTenant.Context;
-using MultiTenant.DTOs;
-using MultiTenant.Entities.CompanyDbEntities;
-using MultiTenant.Services;
+using MultiTenant.DTOs.Products;
+using MultiTenant.Filters;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class ProductsController : ControllerBase
+[RequireTenant]
+public class ProductsController(IProductService _productService) : ControllerBase
 {
-    private readonly CompanyDbContext _context;
-    private readonly ITenantService _tenantService;
-
-    public ProductsController(
-        CompanyDbContext context,
-        ITenantService tenantService)
-    {
-        _context = context;
-        _tenantService = tenantService;
-    }
-
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<List<Product>>>> GetAll()
+    public async Task<IActionResult> GetAll()
     {
-        var tenant = _tenantService.GetCurrentTenant();
-        if (tenant == null)
-            return BadRequest(ApiResponse<List<Product>>.ErrorResponse(
-                "No tenant selected. Please provide X-Company-Id header"));
-
-        var products = await _context.Products
-            .ToListAsync();
-
-        return Ok(ApiResponse<List<Product>>.SuccessResponse(products));
+        var result = await _productService.GetAllProductsAsync();
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ApiResponse<Product>>> GetById(int id)
+    public async Task<IActionResult> GetById(int id)
     {
-        var tenant = _tenantService.GetCurrentTenant();
-        if (tenant == null)
-            return BadRequest(ApiResponse<Product>.ErrorResponse("No tenant selected"));
-
-        var product = await _context.Products
-            .FirstOrDefaultAsync(p => p.Id == id);
-
-        if (product == null)
-            return NotFound(ApiResponse<Product>.ErrorResponse("Product not found"));
-
-        return Ok(ApiResponse<Product>.SuccessResponse(product));
+        var result = await _productService.GetProductByIdAsync(id);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     [HttpPost]
-    public async Task<ActionResult<ApiResponse<Product>>> Create(Product product)
+    public async Task<IActionResult> Create(CreateProductDto dto)
     {
-        var tenant = _tenantService.GetCurrentTenant();
-        if (tenant == null)
-            return BadRequest(ApiResponse<Product>.ErrorResponse("No tenant selected"));
-
-        _context.Products.Add(product);
-        await _context.SaveChangesAsync();
-
-        return Ok(ApiResponse<Product>.SuccessResponse(
-            product,
-            "Product created successfully"));
-    }
-
-    [HttpPut("{id}")]
-    public async Task<ActionResult<ApiResponse<Product>>> Update(int id, Product product)
-    {
-        var tenant = _tenantService.GetCurrentTenant();
-        if (tenant == null)
-            return BadRequest(ApiResponse<Product>.ErrorResponse("No tenant selected"));
-
-        if (id != product.Id)
-            return BadRequest(ApiResponse<Product>.ErrorResponse("ID mismatch"));
-
-        var existing = await _context.Products.FindAsync(id);
-        if (existing == null)
-            return NotFound(ApiResponse<Product>.ErrorResponse("Product not found"));
-
-        existing.Name = product.Name;
-        existing.Description = product.Description;
-        existing.Price = product.Price;
-        existing.UpdatedAt = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-
-        return Ok(ApiResponse<Product>.SuccessResponse(
-            existing,
-            "Product updated successfully"));
+        var result = await _productService.CreateProductAsync(dto);
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 
     [HttpDelete("{id}")]
-    public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid id)
+    public async Task<IActionResult> Delete(int id)
     {
-        var tenant = _tenantService.GetCurrentTenant();
-        if (tenant == null)
-            return BadRequest(ApiResponse<bool>.ErrorResponse("No tenant selected"));
-
-        var product = await _context.Products.FindAsync(id);
-        if (product == null)
-            return NotFound(ApiResponse<bool>.ErrorResponse("Product not found"));
-
-        product.IsDeleted = true;
-        product.UpdatedAt = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-
-        return Ok(ApiResponse<bool>.SuccessResponse(true, "Product deleted successfully"));
+        var result = await _productService.DeleteProductAsync(id);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 }

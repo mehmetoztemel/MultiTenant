@@ -1,4 +1,4 @@
-﻿namespace MultiTenant.DTOs
+﻿namespace MultiTenant.DTOs.Auth
 {
     public record RegisterDto(
         string Email,

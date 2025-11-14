@@ -1,32 +1,20 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MultiTenant.Context;
 using MultiTenant.DTOs;
+using MultiTenant.DTOs.Companies;
 using MultiTenant.Entities.MainDbEntities;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Services
 {
-    public interface ICompanyService
-    {
-        Task<ApiResponse<CompanyDto>> CreateCompanyAsync(CreateCompanyDto dto);
-        Task<ApiResponse<List<CompanyDto>>> GetAllCompaniesAsync();
-        Task<ApiResponse<CompanyDto>> GetCompanyByIdAsync(Guid id);
-        Task<ApiResponse<bool>> DeleteCompanyAsync(Guid id);
-        Task<ApiResponse<bool>> AddCompanyUserAsync(CompanyUserDto dto);
-    }
-
     public class CompanyService : ICompanyService
     {
         private readonly ApplicationDbContext _context;
-        private readonly ITenantMigrationService _migrationService;
         private readonly ILogger<CompanyService> _logger;
 
-        public CompanyService(
-            ApplicationDbContext context,
-            ITenantMigrationService migrationService,
-            ILogger<CompanyService> logger)
+        public CompanyService(ApplicationDbContext context, ILogger<CompanyService> logger)
         {
             _context = context;
-            _migrationService = migrationService;
             _logger = logger;
         }
 
@@ -34,13 +22,10 @@ namespace MultiTenant.Services
         {
             try
             {
-                var exists = await _context.Companies
-                    .AnyAsync(c => c.TaxNumber == dto.TaxNumber);
-
+                var exists = await _context.Companies.AnyAsync(c => c.TaxNumber == dto.TaxNumber);
                 if (exists)
                 {
-                    return ApiResponse<CompanyDto>.ErrorResponse(
-                        "A company with this tax number already exists");
+                    return ApiResponse<CompanyDto>.ErrorResponse("A company with this tax number already exists");
                 }
 
                 var company = new Company
@@ -53,30 +38,20 @@ namespace MultiTenant.Services
                     UserId = dto.UserId ?? string.Empty,
                     Password = dto.Password ?? string.Empty,
                 };
-
                 _context.Companies.Add(company);
                 await _context.SaveChangesAsync();
-
                 try
                 {
                     using var tenantContext = new CompanyDbContext(company);
-                    //await tenantContext.Database.EnsureCreatedAsync();
                     await tenantContext.Database.MigrateAsync();
-
-                    _logger.LogInformation(
-                        "Database created and migrated for company {CompanyId}",
-                        company.Id);
+                    _logger.LogInformation("Database created and migrated for company {CompanyId}", company.Id);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Database creation failed for company {CompanyId}", company.Id);
-
                     _context.Companies.Remove(company);
                     await _context.SaveChangesAsync();
-
-                    return ApiResponse<CompanyDto>.ErrorResponse(
-                        "Database creation failed",
-                        new List<string> { ex.Message });
+                    return ApiResponse<CompanyDto>.ErrorResponse("Database creation failed", new List<string> { ex.Message });
                 }
 
                 var companyDto = new CompanyDto(
@@ -84,20 +59,15 @@ namespace MultiTenant.Services
                     company.Name,
                     company.FullAddress,
                     company.TaxNumber,
-                    company.IsActive,
-                    company.CreatedAt
+                    company.IsActive
                 );
 
-                return ApiResponse<CompanyDto>.SuccessResponse(
-                    companyDto,
-                    "Company created successfully");
+                return ApiResponse<CompanyDto>.SuccessResponse(companyDto, "Company created successfully");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating company");
-                return ApiResponse<CompanyDto>.ErrorResponse(
-                    "An error occurred while creating the company",
-                    new List<string> { ex.Message });
+                return ApiResponse<CompanyDto>.ErrorResponse("An error occurred while creating the company", new List<string> { ex.Message });
             }
         }
 
@@ -112,8 +82,7 @@ namespace MultiTenant.Services
                         c.Name,
                         c.FullAddress,
                         c.TaxNumber,
-                        c.IsActive,
-                        c.CreatedAt
+                        c.IsActive
                     ))
                     .ToListAsync();
 
@@ -122,8 +91,7 @@ namespace MultiTenant.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting companies");
-                return ApiResponse<List<CompanyDto>>.ErrorResponse(
-                    "An error occurred while fetching companies");
+                return ApiResponse<List<CompanyDto>>.ErrorResponse("An error occurred while fetching companies", new List<string> { ex.Message });
             }
         }
 
@@ -138,8 +106,7 @@ namespace MultiTenant.Services
                         c.Name,
                         c.FullAddress,
                         c.TaxNumber,
-                        c.IsActive,
-                        c.CreatedAt
+                        c.IsActive
                     ))
                     .FirstOrDefaultAsync();
 
@@ -153,8 +120,7 @@ namespace MultiTenant.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting company {CompanyId}", id);
-                return ApiResponse<CompanyDto>.ErrorResponse(
-                    "An error occurred while fetching the company");
+                return ApiResponse<CompanyDto>.ErrorResponse("An error occurred while fetching the company", new List<string> { ex.Message });
             }
         }
 
@@ -180,36 +146,36 @@ namespace MultiTenant.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting company {CompanyId}", id);
-                return ApiResponse<bool>.ErrorResponse(
-                    "An error occurred while deleting the company");
+                return ApiResponse<bool>.ErrorResponse("An error occurred while deleting the company", new List<string> { ex.Message });
             }
         }
 
-
-        public async Task<ApiResponse<bool>> AddCompanyUserAsync(CompanyUserDto dto)
+        public async Task<ApiResponse<bool>> AddCompanyUserAsync(AddAppUserCompanyDto dto)
         {
             try
             {
 
+                var exists = await _context.AppUserCompanies
+                    .AnyAsync(x => x.UserId == dto.UserId && x.CompanyId == dto.CompanyId);
+
+                if (exists)
+                    return ApiResponse<bool>.ErrorResponse("User is already assigned to this company");
+
                 _context.AppUserCompanies.Add(new AppUserCompany
                 {
+                    UserId = dto.UserId,
                     CompanyId = dto.CompanyId,
-                    UserId = dto.UserId
+                    IsDefault = false
                 });
 
                 await _context.SaveChangesAsync();
-
-                return ApiResponse<bool>.SuccessResponse(true, "Company user added successfully");
+                return ApiResponse<bool>.SuccessResponse(true, "Assignment created");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error adding company user {CompanyId}", dto.CompanyId);
-                return ApiResponse<bool>.ErrorResponse(
-                    "An error occurred while adding the company user");
+                _logger.LogError(ex, "Error assigning user {UserId} to company {CompanyId}", dto.UserId, dto.CompanyId);
+                return ApiResponse<bool>.ErrorResponse("Unexpected error", new List<string> { ex.Message });
             }
         }
     }
-
-
-    public record CompanyUserDto(Guid CompanyId, Guid UserId);
 }

@@ -1,9 +1,8 @@
-﻿namespace MultiTenant.DTOs
+﻿namespace MultiTenant.DTOs.Companies
 {
     public record CreateCompanyDto(
     string Name,
     string FullAddress,
-    string TaxDepartment,
     string TaxNumber,
     string Server,
     string DatabaseName,

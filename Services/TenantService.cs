@@ -1,23 +1,17 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MultiTenant.Context;
 using MultiTenant.Entities.MainDbEntities;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Services
 {
-    public interface ITenantService
-    {
-        string? GetCurrentTenantId();
-        Company? GetCurrentTenant();
-    }
     public class TenantService : ITenantService
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly ApplicationDbContext _context;
         private Company? _currentTenant;
 
-        public TenantService(
-            IHttpContextAccessor httpContextAccessor,
-            ApplicationDbContext context)
+        public TenantService(IHttpContextAccessor httpContextAccessor, ApplicationDbContext context)
         {
             _httpContextAccessor = httpContextAccessor;
             _context = context;

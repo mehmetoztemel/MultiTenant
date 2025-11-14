@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MultiTenant.DTOs;
-using MultiTenant.Services;
+using MultiTenant.DTOs.Companies;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Controllers;
 
@@ -18,14 +18,14 @@ public class CompaniesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<List<CompanyDto>>>> GetAll()
+    public async Task<IActionResult> GetAll()
     {
         var result = await _companyService.GetAllCompaniesAsync();
         return Ok(result);
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ApiResponse<CompanyDto>>> GetById(Guid id)
+    public async Task<IActionResult> GetById(Guid id)
     {
         var result = await _companyService.GetCompanyByIdAsync(id);
         if (!result.Success)
@@ -35,7 +35,7 @@ public class CompaniesController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<ApiResponse<CompanyDto>>> Create(CreateCompanyDto dto)
+    public async Task<IActionResult> Create(CreateCompanyDto dto)
     {
         var result = await _companyService.CreateCompanyAsync(dto);
         if (!result.Success)
@@ -45,7 +45,7 @@ public class CompaniesController : ControllerBase
 
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id)
     {
         var result = await _companyService.DeleteCompanyAsync(id);
         if (!result.Success)
@@ -55,13 +55,11 @@ public class CompaniesController : ControllerBase
 
     [HttpPost("addusertocompany")]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<ApiResponse<bool>>> AddUserToCompany(CompanyUserDto dto)
+    public async Task<IActionResult> AddUserToCompany(AddAppUserCompanyDto dto)
     {
         var result = await _companyService.AddCompanyUserAsync(dto);
         if (!result.Success)
             return BadRequest(result);
         return Ok(result);
     }
-
-
 }

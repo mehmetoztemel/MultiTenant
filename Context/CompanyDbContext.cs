@@ -1,9 +1,9 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
+using MultiTenant.Entities.Abstractions;
 using MultiTenant.Entities.CompanyDbEntities;
 using MultiTenant.Entities.MainDbEntities;
-using MultiTenant.Services;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Context
 {
@@ -50,6 +50,27 @@ namespace MultiTenant.Context
             });
         }
 
+        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            var entries = ChangeTracker.Entries<IAuditEntity>();
+
+            foreach (var entry in entries)
+            {
+                switch (entry.State)
+                {
+                    case EntityState.Added:
+                        entry.Entity.CreatedAt = DateTime.Now;
+
+                        break;
+                    case EntityState.Modified:
+                        entry.Entity.UpdatedAt = DateTime.Now;
+                        break;
+                }
+            }
+
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+
         private void CreateConnectionStringWithCompany(Company company)
         {
             var builder = new SqlConnectionStringBuilder
@@ -75,17 +96,6 @@ namespace MultiTenant.Context
             }
 
             connectionString = builder.ConnectionString;
-        }
-    }
-
-    public class CompanyDbContextFactory : IDesignTimeDbContextFactory<CompanyDbContext>
-    {
-        public CompanyDbContext CreateDbContext(string[] args)
-        {
-            var optionsBuilder = new DbContextOptionsBuilder<CompanyDbContext>();
-            //optionsBuilder.UseSqlServer("Data Source=localhost;Initial Catalog=TenantTemplate;Integrated Security=True;Trust Server Certificate=True;");
-            optionsBuilder.UseSqlServer("Server=localhost;Database=TenantTemplate;Trusted_Connection=True;Encrypt=True;MultipleActiveResultSets=True;TrustServerCertificate=True;");
-            return new CompanyDbContext(optionsBuilder.Options);
         }
     }
 }

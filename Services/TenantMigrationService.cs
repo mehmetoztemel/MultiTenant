@@ -1,26 +1,17 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MultiTenant.Context;
-using MultiTenant.DTOs;
+using MultiTenant.DTOs.Migrations;
 using MultiTenant.Entities.MainDbEntities;
+using MultiTenant.Services.Interfaces;
 
 namespace MultiTenant.Services
 {
-    public interface ITenantMigrationService
-    {
-        Task<MigrationResult> MigrateCompanyAsync(Guid companyId);
-        Task<List<MigrationResult>> MigrateAllCompaniesAsync();
-        Task<List<PendingMigration>> GetPendingMigrationsAsync(Guid companyId);
-        Task<bool> CheckConnectionAsync(Guid companyId);
-    }
-
     public class TenantMigrationService : ITenantMigrationService
     {
         private readonly ApplicationDbContext _mainContext;
         private readonly ILogger<TenantMigrationService> _logger;
 
-        public TenantMigrationService(
-            ApplicationDbContext mainContext,
-            ILogger<TenantMigrationService> logger)
+        public TenantMigrationService(ApplicationDbContext mainContext, ILogger<TenantMigrationService> logger)
         {
             _mainContext = mainContext;
             _logger = logger;
@@ -59,7 +50,6 @@ namespace MultiTenant.Services
 
                 var pendingMigrations = await tenantContext.Database
                     .GetPendingMigrationsAsync();
-
                 if (!pendingMigrations.Any())
                 {
                     result.Success = true;
