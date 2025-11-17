@@ -20,9 +20,18 @@ namespace MultiTenant.Context
             CreateConnectionStringWithCompany(company);
         }
 
+        //public CompanyDbContext(ITenantService tenantService)
+        //{
+        //    var company = tenantService.GetCurrentTenant();
+        //    if (company != null)
+        //    {
+        //        CreateConnectionStringWithCompany(company);
+        //    }
+        //}
+
         public CompanyDbContext(ITenantService tenantService)
         {
-            var company = tenantService.GetCurrentTenant();
+            var company = tenantService.CurrentTenant;
             if (company != null)
             {
                 CreateConnectionStringWithCompany(company);

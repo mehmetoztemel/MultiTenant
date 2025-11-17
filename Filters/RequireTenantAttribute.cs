@@ -10,7 +10,9 @@ namespace MultiTenant.Filters
         public override void OnActionExecuting(ActionExecutingContext context)
         {
             var tenantService = context.HttpContext.RequestServices.GetRequiredService<ITenantService>();
-            var tenant = tenantService.GetCurrentTenant();
+            //var tenant = tenantService.GetCurrentTenant();
+
+            var tenant = tenantService.CurrentTenant;
 
             if (tenant == null)
             {

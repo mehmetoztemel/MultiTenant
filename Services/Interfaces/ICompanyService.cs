@@ -11,7 +11,4 @@ namespace MultiTenant.Services.Interfaces
         Task<ApiResponse<bool>> DeleteCompanyAsync(Guid id);
         Task<ApiResponse<bool>> AddCompanyUserAsync(AddAppUserCompanyDto dto);
     }
-
-
-
 }
